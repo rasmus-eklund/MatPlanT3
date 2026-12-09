@@ -13,6 +13,7 @@ const config: NextConfig = {
     KINDE_POST_LOGIN_REDIRECT_URL:
       process.env.KINDE_POST_LOGIN_REDIRECT_URL ?? `https://${process.env.VERCEL_URL}/register`,
   },
+  agentRules: false,
 };
 
 export default config;
