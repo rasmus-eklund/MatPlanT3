@@ -56,7 +56,6 @@ export const getRecipe = async ({ url }: Props): ReturnProps => {
   const ingredients: ExternalRecipe["ingredients"] = [];
 
   const pattern = generateRegex();
-  const groupId = crypto.randomUUID();
   for (const input of recipeIngredient) {
     const id = randomUUID() as string;
     const { quantity, unit, name } = parseIngredient(input, pattern);
@@ -70,7 +69,7 @@ export const getRecipe = async ({ url }: Props): ReturnProps => {
         quantity,
         unit,
         order: 0,
-        groupId,
+        groupId: null,
         recipeId,
       },
     };
@@ -91,7 +90,8 @@ export const getRecipe = async ({ url }: Props): ReturnProps => {
           quantity,
           unit,
           order: 0,
-          groupId,
+          groupId: null,
+          recipeId,
         },
       });
       continue;
@@ -115,7 +115,8 @@ export const getRecipe = async ({ url }: Props): ReturnProps => {
           quantity,
           unit,
           order: 0,
-          groupId,
+          groupId: null,
+          recipeId,
         },
       });
       continue;
@@ -130,7 +131,7 @@ export const getRecipe = async ({ url }: Props): ReturnProps => {
       name,
       quantity: quantity > 0 ? quantity : 2,
       unit: "port",
-      groupId,
+      groupId: null,
       recipeId,
       ingredients,
       instruction,

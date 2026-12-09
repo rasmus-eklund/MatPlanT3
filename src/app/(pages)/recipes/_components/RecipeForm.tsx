@@ -27,6 +27,7 @@ import Icon from "~/components/common/Icon";
 import SortableIngredients from "./SortableIngredients";
 import { Spinner } from "~/components/ui/spinner";
 import RecipeDropdownMenu from "./RecipeDropdownMenu";
+import { buildRecipeSections, UNGROUPED_GROUP_ID } from "~/lib/utils";
 
 type Props = {
   recipe: Recipe;
@@ -36,34 +37,46 @@ type Props = {
 };
 
 const RecipeForm = ({ recipe, onSubmit, isSaved = true, deleteDescription }: Props) => {
-  const [groups, setGroups] = useState(
-    Object.fromEntries(recipe.groups.map((g) => [g.id, g.ingredients])),
+  const initialSections = buildRecipeSections(recipe, { includeEmptyUngrouped: true });
+  const [groups, setGroups] = useState<Record<string, Recipe["ingredients"]>>(
+    Object.fromEntries(initialSections.map((s) => [s.id, s.ingredients])),
   );
   const [groupsOrder, setGroupsOrder] = useState(
-    recipe.groups.map((g) => ({ name: g.name, id: g.id })),
+    initialSections.map((s) => ({ name: s.name, id: s.id })),
   );
   const [isLoading, setIsLoading] = useState(false);
   const [recipes, setRecipes] = useState(recipe.contained);
 
   const handleSubmit = async (data: RecipeType) => {
     setIsLoading(true);
+    const ungroupedIndex = groupsOrder.findIndex((g) => g.id === UNGROUPED_GROUP_ID);
     await onSubmit(
       {
         id: recipe.id,
         ...data,
+        ungroupedOrder: ungroupedIndex === -1 ? 0 : ungroupedIndex,
         contained: recipes,
-        groups: groupsOrder.map((i, order) => {
-          const group = groups[i.id];
-          if (!group) {
+        groups: groupsOrder
+          .map((g, order) => ({ ...g, order }))
+          .filter((g) => g.id !== UNGROUPED_GROUP_ID)
+          .map(({ id, name, order }) => ({
+            id,
+            name,
+            order,
+            recipeId: recipe.id,
+          })),
+        ingredients: groupsOrder.flatMap((g) => {
+          const groupItems = groups[g.id];
+          if (!groupItems) {
             throw new Error("Group not found");
           }
-          return {
-            name: i.name,
-            ingredients: group.map((i, order) => ({ ...i, order })),
+          const groupId = g.id === UNGROUPED_GROUP_ID ? null : g.id;
+          return groupItems.map((item, order) => ({
+            ...item,
             order,
-            id: i.id,
             recipeId: recipe.id,
-          };
+            groupId,
+          }));
         }),
       },
       recipe,
@@ -77,27 +90,29 @@ const RecipeForm = ({ recipe, onSubmit, isSaved = true, deleteDescription }: Pro
     groupsOrder,
   }: {
     recipe: Recipe;
-    groups: Record<string, Recipe["groups"][number]["ingredients"]>;
+    groups: Record<string, Recipe["ingredients"]>;
     groupsOrder: { id: string; name: string }[];
   }) => {
-    const originalGroups = recipe.groups.map(({ id }) => id);
-    const stateGroups = groupsOrder.map(({ id }) => id);
-    const originalIngredients = recipe.groups.flatMap((group) =>
-      group.ingredients.map((i) => ({
-        id: i.id,
-        name: i.ingredient.name,
-        quantity: i.quantity,
-        unit: i.unit,
-        order: i.order,
-      })),
+    const originalGroups = buildRecipeSections(recipe, { includeEmptyUngrouped: true }).map(
+      ({ id }) => id,
     );
-    const stateIngredients = Object.values(groups).flatMap((ings) =>
-      ings.map((i) => ({
+    const stateGroups = groupsOrder.map(({ id }) => id);
+    const originalIngredients = recipe.ingredients.map((i) => ({
+      id: i.id,
+      name: i.ingredient.name,
+      quantity: i.quantity,
+      unit: i.unit,
+      order: i.order,
+      groupId: i.groupId,
+    }));
+    const stateIngredients = groupsOrder.flatMap((g) =>
+      (groups[g.id] ?? []).map((i, order) => ({
         id: i.id,
         name: i.ingredient.name,
         quantity: i.quantity,
         unit: i.unit,
-        order: i.order,
+        order,
+        groupId: g.id === UNGROUPED_GROUP_ID ? null : g.id,
       })),
     );
     const [rec, grps, ings] = [

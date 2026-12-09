@@ -56,7 +56,7 @@ const GetByLink = () => {
     const { recipe } = data;
     const newIngredients = recipe.ingredients.map((i) => {
       if (i.id === id) {
-        const match: Recipe["groups"][number]["ingredients"][number] = {
+        const match: Recipe["ingredients"][number] = {
           ...i.match,
           quantity,
           unit,
@@ -78,10 +78,11 @@ const GetByLink = () => {
       return;
     }
     const { recipe } = data;
-    const match: Recipe["groups"][number]["ingredients"][number] = {
+    const match: Recipe["ingredients"][number] = {
       ...ing,
       ingredient: { name: ing.name },
-      groupId: recipe.groupId,
+      recipeId: recipe.recipeId,
+      groupId: null,
       order: 0,
     };
     const newIngredients: ExternalRecipe["ingredients"] = recipe.ingredients.map((i, order) =>
@@ -106,20 +107,16 @@ const GetByLink = () => {
       unit: recipe.unit,
       instruction: recipe.instruction,
       isPublic: false,
-      groups: [
-        {
-          id: recipe.groupId,
-          name: "recept",
-          ingredients: recipe.ingredients
-            .filter((i) => i.match.ingredientId !== "")
-            .map((i) => ({
-              ...i.match,
-              groupId: recipe.groupId,
-            })),
+      ungroupedOrder: 0,
+      groups: [],
+      ingredients: recipe.ingredients
+        .filter((i) => i.match.ingredientId !== "")
+        .map((i, order) => ({
+          ...i.match,
           recipeId: recipe.recipeId,
-          order: 0,
-        },
-      ],
+          groupId: null,
+          order,
+        })),
       contained: [],
     };
     try {

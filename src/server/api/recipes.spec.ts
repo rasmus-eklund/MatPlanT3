@@ -218,7 +218,11 @@ describe("getRecipeById", () => {
     expect(owned.yours).toBe(true);
     expect(shared.yours).toBe(false);
     expect(owned.groups.map((group) => group.name)).toEqual(["First Group", "Second Group"]);
-    expect(owned.groups[1]?.ingredients.map((ingredient) => ingredient.order)).toEqual([0, 1]);
+    expect(
+      owned.ingredients
+        .filter((ingredient) => ingredient.groupId === owned.groups[1]?.id)
+        .map((ingredient) => ingredient.order),
+    ).toEqual([0, 1]);
     expect(owned.contained).toHaveLength(1);
     expect(owned.contained[0]?.recipeId).toBe(child.recipe.id);
     expect(owned.contained[0]?.quantity).toBe(1);
@@ -366,32 +370,35 @@ describe("createRecipe", () => {
       unit: "port",
       instruction: "Layer and bake.",
       isPublic: true,
+      ungroupedOrder: 0,
       groups: [
         {
           id: groupId,
           name: "Base",
           order: 0,
           recipeId,
-          ingredients: [
-            {
-              id: randomUUID(),
-              ingredientId: fixtures.ingredients.flour.id,
-              groupId,
-              quantity: 2,
-              unit: "dl",
-              order: 0,
-              ingredient: { name: "Flour" },
-            },
-            {
-              id: randomUUID(),
-              ingredientId: fixtures.ingredients.milk.id,
-              groupId,
-              quantity: 3,
-              unit: "dl",
-              order: 1,
-              ingredient: { name: "Milk" },
-            },
-          ],
+        },
+      ],
+      ingredients: [
+        {
+          id: randomUUID(),
+          ingredientId: fixtures.ingredients.flour.id,
+          recipeId,
+          groupId,
+          quantity: 2,
+          unit: "dl",
+          order: 0,
+          ingredient: { name: "Flour" },
+        },
+        {
+          id: randomUUID(),
+          ingredientId: fixtures.ingredients.milk.id,
+          recipeId,
+          groupId,
+          quantity: 3,
+          unit: "dl",
+          order: 1,
+          ingredient: { name: "Milk" },
         },
       ],
       contained: [{ id: randomUUID(), recipeId: child.recipe.id, quantity: 2 }],
@@ -403,14 +410,15 @@ describe("createRecipe", () => {
     const created = await db.query.recipe.findFirst({
       where: eq(recipe.id, recipeId),
       with: {
-        groups: { with: { ingredients: true } },
+        groups: true,
+        ingredients: true,
         contained: true,
       },
     });
 
     expect(created).toBeTruthy();
     expect(created?.groups).toHaveLength(1);
-    expect(created?.groups[0]?.ingredients).toHaveLength(2);
+    expect(created?.ingredients).toHaveLength(2);
     expect(created?.contained).toEqual([
       expect.objectContaining({ recipeId: child.recipe.id, quantity: 2 }),
     ]);
@@ -510,6 +518,7 @@ describe("updateRecipe", () => {
         unit: "port",
         instruction: "Updated instructions",
         isPublic: true,
+        ungroupedOrder: 0,
       },
       groups: { edited: [], removed: [], added: [] },
       ingredients: {
@@ -567,7 +576,13 @@ describe("updateRecipe", () => {
 
     const groupOrderById = new Map(updatedGroups.map((g) => [g.id, g.order]));
     const sortedIngredients = [...updatedIngredients].sort((a, b) => {
-      const gDiff = (groupOrderById.get(a.groupId) ?? 0) - (groupOrderById.get(b.groupId) ?? 0);
+      const aGroupOrder = a.groupId
+        ? (groupOrderById.get(a.groupId) ?? 0)
+        : (updatedRecipeRow?.ungroupedOrder ?? 0);
+      const bGroupOrder = b.groupId
+        ? (groupOrderById.get(b.groupId) ?? 0)
+        : (updatedRecipeRow?.ungroupedOrder ?? 0);
+      const gDiff = aGroupOrder - bGroupOrder;
       return gDiff !== 0 ? gDiff : a.order - b.order;
     });
 
@@ -770,6 +785,7 @@ describe("updateRecipe", () => {
         unit: "port",
         instruction: "New instructions",
         isPublic: true,
+        ungroupedOrder: 0,
       },
       groups: {
         edited: [{ id: editableGroup.id, name: "Editable Updated", order: 1 }],
@@ -989,6 +1005,7 @@ describe("updateRecipe", () => {
         unit: "port",
         instruction: main.recipe.instruction,
         isPublic: false,
+        ungroupedOrder: 0,
       },
       groups: { edited: [], removed: [], added: [] },
       ingredients: { edited: [], removed: [], added: [] },
@@ -1126,6 +1143,7 @@ describe("updateRecipe", () => {
           unit: main.recipe.unit,
           instruction: main.recipe.instruction,
           isPublic: main.recipe.isPublic,
+          ungroupedOrder: 0,
         },
         groups: { edited: [], removed: [], added: [] },
         ingredients: { edited: [], removed: [], added: [] },
@@ -1272,6 +1290,7 @@ describe("updateRecipe", () => {
             unit: parent.recipe.unit,
             instruction: parent.recipe.instruction,
             isPublic: parent.recipe.isPublic,
+            ungroupedOrder: 0,
           },
           groups: { edited: [], removed: [], added: [] },
           ingredients: { edited: [], removed: [], added: [] },
@@ -1366,6 +1385,7 @@ describe("updateRecipe", () => {
           unit: main.recipe.unit,
           instruction: main.recipe.instruction,
           isPublic: main.recipe.isPublic,
+          ungroupedOrder: 0,
         },
         groups: { edited: [], removed: [], added: [] },
         ingredients: { edited: [], removed: [], added: [] },
@@ -1393,6 +1413,7 @@ describe("updateRecipe", () => {
           unit: main.recipe.unit,
           instruction: main.recipe.instruction,
           isPublic: main.recipe.isPublic,
+          ungroupedOrder: 0,
         },
         groups: { edited: [], removed: [], added: [] },
         ingredients: { edited: [], removed: [], added: [] },
@@ -1426,6 +1447,7 @@ describe("updateRecipe", () => {
           unit: main.recipe.unit,
           instruction: main.recipe.instruction,
           isPublic: main.recipe.isPublic,
+          ungroupedOrder: 0,
         },
         groups: { edited: [], removed: [], added: [] },
         ingredients: { edited: [], removed: [], added: [] },
@@ -1483,6 +1505,7 @@ describe("updateRecipe", () => {
           unit: target.recipe.unit,
           instruction: target.recipe.instruction,
           isPublic: target.recipe.isPublic,
+          ungroupedOrder: 0,
         },
         groups: { edited: [], removed: [], added: [] },
         ingredients: { edited: [], removed: [], added: [] },
@@ -1547,6 +1570,7 @@ describe("updateRecipe", () => {
           unit: main.recipe.unit,
           instruction: main.recipe.instruction,
           isPublic: main.recipe.isPublic,
+          ungroupedOrder: 0,
         },
         groups: { edited: [], removed: [], added: [] },
         ingredients: { edited: [], removed: [], added: [] },
@@ -1608,6 +1632,7 @@ describe("updateRecipe", () => {
           unit: main.recipe.unit,
           instruction: main.recipe.instruction,
           isPublic: main.recipe.isPublic,
+          ungroupedOrder: 0,
         },
         groups: { edited: [], removed: [], added: [] },
         ingredients: {
@@ -1710,6 +1735,7 @@ describe("updateRecipe", () => {
           unit: main.recipe.unit,
           instruction: main.recipe.instruction,
           isPublic: main.recipe.isPublic,
+          ungroupedOrder: 0,
         },
         groups: { edited: [], removed: [], added: [] },
         ingredients: {
@@ -1873,5 +1899,104 @@ describe("copyRecipe", () => {
     expect(sideEffectState.searchAdds).toHaveLength(2);
     expect(sideEffectState.redirects).toHaveLength(1);
     expect(sideEffectState.redirects[0]).toBe(`/recipes/${copiedParent.id}`);
+  });
+
+  test("ungroups ingredients when a group is deleted without losing items and preserves ungroupedOrder on copy", async () => {
+    const fixtures = await seedBaseFixtures();
+    const main = await insertRecipeGraph({
+      userId: fixtures.user.id,
+      recipe: { name: "Flexible Soup", ungroupedOrder: 1, isPublic: true },
+      groups: [
+        {
+          name: "Sauce",
+          order: 0,
+          ingredients: [
+            {
+              ingredientId: fixtures.ingredients.milk.id,
+              quantity: 2,
+              unit: "dl",
+              order: 0,
+            },
+          ],
+        },
+      ],
+      ungroupedIngredients: [
+        {
+          ingredientId: fixtures.ingredients.salt.id,
+          quantity: 1,
+          unit: "tsk",
+          order: 0,
+        },
+      ],
+    });
+    const sauceGroup = main.groups[0]!;
+    const milkIngredient = main.ingredients.find(
+      (i) => i.ingredientId === fixtures.ingredients.milk.id,
+    )!;
+    const menuRow = await insertMenuWithItems({
+      userId: fixtures.user.id,
+      recipeId: main.recipe.id,
+      quantity: 1,
+      itemRows: [
+        {
+          ingredientId: milkIngredient.ingredientId,
+          recipeIngredientId: milkIngredient.id,
+          quantity: milkIngredient.quantity,
+          unit: milkIngredient.unit,
+        },
+      ],
+    });
+
+    authorizeAs(fixtures.user);
+    await expectRedirect(
+      updateRecipe({
+        recipe: {
+          id: main.recipe.id,
+          name: main.recipe.name,
+          quantity: main.recipe.quantity,
+          unit: main.recipe.unit,
+          instruction: main.recipe.instruction,
+          isPublic: true,
+          ungroupedOrder: 0,
+        },
+        groups: { edited: [], removed: [sauceGroup.id], added: [] },
+        ingredients: {
+          edited: [
+            {
+              id: milkIngredient.id,
+              groupId: null,
+              ingredientId: milkIngredient.ingredientId,
+              quantity: milkIngredient.quantity,
+              unit: milkIngredient.unit,
+              order: 1,
+            },
+          ],
+          removed: [],
+          added: [],
+        },
+        contained: { edited: [], removed: [], added: [] },
+      }),
+      `/recipes/${main.recipe.id}`,
+    );
+
+    const fetched = await getRecipeById({ id: main.recipe.id });
+    expect(fetched.ungroupedOrder).toBe(0);
+    expect(fetched.groups).toHaveLength(0);
+    expect(fetched.ingredients).toHaveLength(2);
+    expect(fetched.ingredients.every((i) => i.groupId === null)).toBe(true);
+    expect(await getRecipeItems(menuRow.id)).toHaveLength(1);
+
+    resetSideEffects();
+    authorizeAs(fixtures.otherUser);
+    const copyError = await captureError(copyRecipe({ id: main.recipe.id }));
+    expect(copyError).toBeInstanceOf(RedirectSignal);
+    const copied = await db.query.recipe.findFirst({
+      where: eq(recipe.userId, fixtures.otherUser.id),
+      with: { ingredients: true, groups: true },
+    });
+    expect(copied?.ungroupedOrder).toBe(0);
+    expect(copied?.groups).toHaveLength(0);
+    expect(copied?.ingredients).toHaveLength(2);
+    expect(copied?.ingredients.every((i) => i.groupId === null)).toBe(true);
   });
 });

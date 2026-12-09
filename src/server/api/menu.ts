@@ -29,16 +29,14 @@ export const addToMenu = async (props: { id: string; quantity?: number }) => {
   const recipes = await getRescaledRecipes(id, quantity ?? recipe.quantity, [], user);
   const menuId = randomUUID();
   const ingredients = recipes.flatMap((r) =>
-    r.groups.flatMap((g) =>
-      g.ingredients.map(({ ingredientId, quantity, unit, id: recipeIngredientId }) => ({
-        recipeIngredientId,
-        ingredientId,
-        quantity,
-        unit,
-        userId: user.id,
-        menuId,
-      })),
-    ),
+    r.ingredients.map(({ ingredientId, quantity, unit, id: recipeIngredientId }) => ({
+      recipeIngredientId,
+      ingredientId,
+      quantity,
+      unit,
+      userId: user.id,
+      menuId,
+    })),
   );
   await db.transaction(async (tx) => {
     await tx.insert(menu).values({

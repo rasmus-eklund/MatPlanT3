@@ -1,27 +1,28 @@
 import type { Recipe } from "~/server/shared";
 
 export const createCopy = (recipeId: string, recipe: Recipe) => {
-  const { instruction, name, quantity, unit, groups } = recipe;
-  const newIngredients: Recipe["groups"][number]["ingredients"] = [];
-  const newGroups = groups.map(({ name, order, ingredients }) => {
-    const groupId = crypto.randomUUID();
-    for (const ingredient of ingredients) {
-      newIngredients.push({
-        ...ingredient,
-        groupId,
-        id: crypto.randomUUID(),
-      });
-    }
+  const { instruction, name, quantity, unit, ungroupedOrder, groups, ingredients } = recipe;
+  const groupIdMap = new Map<string, string>();
+  const newGroups = groups.map(({ id, name, order }) => {
+    const newGroupId = crypto.randomUUID();
+    groupIdMap.set(id, newGroupId);
     return {
-      id: groupId,
+      id: newGroupId,
       name,
       order,
       recipeId,
     };
   });
 
+  const newIngredients = ingredients.map((ingredient) => ({
+    ...ingredient,
+    id: crypto.randomUUID(),
+    recipeId,
+    groupId: ingredient.groupId ? (groupIdMap.get(ingredient.groupId) ?? null) : null,
+  }));
+
   return {
-    newRecipe: { name, quantity, unit, instruction, id: recipeId },
+    newRecipe: { name, quantity, unit, instruction, ungroupedOrder, id: recipeId },
     newIngredients,
     newGroups,
   };

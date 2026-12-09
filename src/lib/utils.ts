@@ -146,9 +146,44 @@ export const decimalToFraction = (decimal: number): string => {
 export const copyLinkToRecipe = (id: string) =>
   navigator.clipboard.writeText(`${window.location.origin}/recipes/${id}`);
 
+export const UNGROUPED_GROUP_ID = "__ungrouped__";
+export const UNGROUPED_GROUP_NAME = "Övrigt";
+
+export const buildRecipeSections = (
+  recipe: Pick<Recipe, "groups" | "ingredients" | "ungroupedOrder">,
+  options?: { includeEmptyUngrouped?: boolean },
+) => {
+  const ingredientsByGroup = new Map<string, Recipe["ingredients"]>();
+  for (const ingredient of recipe.ingredients) {
+    const key = ingredient.groupId ?? UNGROUPED_GROUP_ID;
+    const list = ingredientsByGroup.get(key) ?? [];
+    list.push(ingredient);
+    ingredientsByGroup.set(key, list);
+  }
+
+  const sections = recipe.groups.map((group) => ({
+    id: group.id,
+    name: group.name,
+    order: group.order,
+    isUngrouped: false,
+    ingredients: ingredientsByGroup.get(group.id) ?? [],
+  }));
+
+  const ungroupedIngredients = ingredientsByGroup.get(UNGROUPED_GROUP_ID) ?? [];
+  if (options?.includeEmptyUngrouped || ungroupedIngredients.length > 0) {
+    sections.push({
+      id: UNGROUPED_GROUP_ID,
+      name: UNGROUPED_GROUP_NAME,
+      order: recipe.ungroupedOrder,
+      isUngrouped: true,
+      ingredients: ungroupedIngredients,
+    });
+  }
+
+  return sections.sort((a, b) => a.order - b.order);
+};
+
 export const copyIngredientsFromRecipe = (recipe: Recipe) =>
   navigator.clipboard.writeText(
-    recipe.groups
-      .flatMap((g) => g.ingredients.map((i) => `${i.quantity} ${i.unit} ${i.ingredient.name}`))
-      .join("\n"),
+    recipe.ingredients.map((i) => `${i.quantity} ${i.unit} ${i.ingredient.name}`).join("\n"),
   );
