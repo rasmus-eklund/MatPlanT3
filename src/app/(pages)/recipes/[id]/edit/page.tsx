@@ -19,26 +19,22 @@ const page = async (props: Props) => {
       deleteDescription={<DeleteImpactDescription parents={parents} />}
       onSubmit={async (updatedRecipe, oldRecipe) => {
         "use server";
-        const old = oldRecipe.groups.flatMap((g) =>
-          g.ingredients.map((i) => ({
-            id: i.id,
-            quantity: i.quantity,
-            unit: i.unit,
-            order: i.order,
-            ingredientId: i.ingredientId,
-            groupId: g.id,
-          })),
-        );
-        const updated = updatedRecipe.groups.flatMap((g) =>
-          g.ingredients.map((i) => ({
-            id: i.id,
-            quantity: i.quantity,
-            unit: i.unit,
-            order: i.order,
-            ingredientId: i.ingredientId,
-            groupId: g.id,
-          })),
-        );
+        const old = oldRecipe.ingredients.map((i) => ({
+          id: i.id,
+          quantity: i.quantity,
+          unit: i.unit,
+          order: i.order,
+          ingredientId: i.ingredientId,
+          groupId: i.groupId,
+        }));
+        const updated = updatedRecipe.ingredients.map((i) => ({
+          id: i.id,
+          quantity: i.quantity,
+          unit: i.unit,
+          order: i.order,
+          ingredientId: i.ingredientId,
+          groupId: i.groupId,
+        }));
         const ingredients = findArrayDifferences(old, updated);
         const contained = findArrayDifferences(oldRecipe.contained, updatedRecipe.contained);
         const groups = findArrayDifferences(

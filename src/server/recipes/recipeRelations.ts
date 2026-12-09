@@ -7,7 +7,7 @@ import type { Unit } from "~/types";
 
 export type RecipeIngredientEdit = {
   id: string;
-  groupId: string;
+  groupId: string | null;
   ingredientId: string;
   order: number;
   quantity: number;
@@ -24,7 +24,7 @@ export const bulkUpdateRecipeIngredients = async (
 
   const ids = updates.map((update) => update.id);
   const groupCases = sql.join(
-    updates.map((update) => sql`when ${update.id} then ${update.groupId}`),
+    updates.map((update) => sql`when ${update.id} then ${update.groupId}::uuid`),
     sql` `,
   );
   const ingredientCases = sql.join(

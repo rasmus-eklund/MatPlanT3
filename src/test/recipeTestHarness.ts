@@ -50,7 +50,8 @@ type RecipeIngredientRow = InferInsertModel<typeof recipe_ingredient> & {
   quantity: number;
   unit: Unit;
   order: number;
-  groupId: string;
+  recipeId: string;
+  groupId: string | null;
   ingredientId: string;
 };
 type RecipeRecipeRow = InferInsertModel<typeof recipe_recipe> & {
@@ -160,12 +161,14 @@ export const createGroupRow = (
 };
 
 export const createRecipeIngredientRow = (
-  groupId: string,
+  recipeId: string,
+  groupId: string | null,
   ingredientId: string,
   overrides: RowOverrides<RecipeIngredientRow> = {},
 ): RecipeIngredientRow => {
   const row: RecipeIngredientRow = {
     id: randomUUID(),
+    recipeId,
     groupId,
     ingredientId,
     quantity: 1,
@@ -324,11 +327,19 @@ export const insertRecipeGraph = async ({
   userId,
   recipe: recipeOverrides,
   groups,
+  ungroupedIngredients = [],
   contained = [],
 }: {
   userId: string;
   recipe?: Partial<RecipeRow>;
   groups: GroupInput[];
+  ungroupedIngredients?: Array<{
+    id?: string;
+    ingredientId: string;
+    quantity: number;
+    unit: Unit;
+    order: number;
+  }>;
   contained?: Array<{
     id?: string;
     quantity: number;
@@ -350,16 +361,31 @@ export const insertRecipeGraph = async ({
     await db.insert(recipe_group).values(groupRows);
   }
 
-  const ingredientRows = groups.flatMap((group, groupIndex) =>
-    group.ingredients.map((ingredientInput) =>
-      createRecipeIngredientRow(groupRows[groupIndex]!.id, ingredientInput.ingredientId, {
+  const ingredientRows = [
+    ...groups.flatMap((group, groupIndex) =>
+      group.ingredients.map((ingredientInput) =>
+        createRecipeIngredientRow(
+          recipeRow.id,
+          groupRows[groupIndex]!.id,
+          ingredientInput.ingredientId,
+          {
+            id: ingredientInput.id,
+            quantity: ingredientInput.quantity,
+            unit: ingredientInput.unit,
+            order: ingredientInput.order,
+          },
+        ),
+      ),
+    ),
+    ...ungroupedIngredients.map((ingredientInput) =>
+      createRecipeIngredientRow(recipeRow.id, null, ingredientInput.ingredientId, {
         id: ingredientInput.id,
         quantity: ingredientInput.quantity,
         unit: ingredientInput.unit,
         order: ingredientInput.order,
       }),
     ),
-  );
+  ];
 
   if (ingredientRows.length) {
     await db.insert(recipe_ingredient).values(ingredientRows);

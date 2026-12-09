@@ -16,6 +16,7 @@ import {
   serial,
   pgEnum,
   index,
+  foreignKey,
 } from "drizzle-orm/pg-core";
 import units from "~/lib/constants/units";
 
@@ -127,6 +128,7 @@ export const recipe = createTable("recipe", {
   unit: text("unit", { enum: units }).notNull(),
   instruction: text("instruction").notNull().default("instruction"),
   isPublic: boolean("isPublic").notNull().default(false),
+  ungroupedOrder: integer("ungroupedOrder").notNull().default(0),
   createdAt: timestamp("createdAt").notNull().defaultNow(),
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
   userId: uuid("userId")
@@ -136,6 +138,7 @@ export const recipe = createTable("recipe", {
 
 export const recipeRelations = relations(recipe, ({ many, one }) => ({
   groups: many(recipe_group),
+  ingredients: many(recipe_ingredient),
   contained: many(recipe_recipe, { relationName: "container" }),
   recipe: many(recipe_recipe, { relationName: "recipe" }),
   user: one(users, {
@@ -188,6 +191,7 @@ export const recipe_group = createTable(
   (t) => ({
     recipeIdIdx: index("recipe_group_recipe_id_idx").on(t.recipeId),
     unq: unique().on(t.name, t.recipeId),
+    idRecipeIdUnq: unique("recipe_group_id_recipe_id_unq").on(t.id, t.recipeId),
   }),
 );
 
@@ -206,19 +210,30 @@ export const recipe_ingredient = createTable(
     quantity: real("quantity").notNull(),
     unit: text("unit", { enum: units }).notNull(),
     order: integer("order").notNull().default(0),
-    groupId: uuid("groupId")
+    recipeId: uuid("recipeId")
       .notNull()
-      .references(() => recipe_group.id, { onDelete: "cascade" }),
+      .references(() => recipe.id, { onDelete: "cascade" }),
+    groupId: uuid("groupId"),
     ingredientId: uuid("ingredientId")
       .notNull()
       .references(() => ingredient.id, { onDelete: "cascade" }),
   },
   (t) => ({
+    recipeIdIdx: index("recipe_ingredient_recipe_id_idx").on(t.recipeId),
     groupIdIdx: index("recipe_ingredient_group_id_idx").on(t.groupId),
+    groupRecipeFk: foreignKey({
+      columns: [t.groupId, t.recipeId],
+      foreignColumns: [recipe_group.id, recipe_group.recipeId],
+      name: "recipe_ingredient_group_recipe_fk",
+    }).onDelete("no action"),
   }),
 );
 
 export const recipe_ingredientRelations = relations(recipe_ingredient, ({ one }) => ({
+  recipe: one(recipe, {
+    fields: [recipe_ingredient.recipeId],
+    references: [recipe.id],
+  }),
   ingredient: one(ingredient, {
     fields: [recipe_ingredient.ingredientId],
     references: [ingredient.id],

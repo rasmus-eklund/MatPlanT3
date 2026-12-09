@@ -75,12 +75,10 @@ export const getRecipeByIdForUser = async ({ id, user }: { id: string; user: Use
       contained: { with: { recipe: { columns: { name: true, unit: true } } } },
       groups: {
         orderBy: (g, { asc }) => asc(g.order),
-        with: {
-          ingredients: {
-            orderBy: (i, { asc }) => asc(i.order),
-            with: { ingredient: { columns: { name: true } } },
-          },
-        },
+      },
+      ingredients: {
+        orderBy: (i, { asc }) => asc(i.order),
+        with: { ingredient: { columns: { name: true } } },
       },
     },
   });
@@ -129,7 +127,9 @@ export const createRecipe = async ({
   unit,
   instruction,
   isPublic,
+  ungroupedOrder,
   groups,
+  ingredients,
   contained,
 }: RecipeFormSubmit) => {
   const user = await sideEffects.authorize();
@@ -143,12 +143,12 @@ export const createRecipe = async ({
       unit,
       instruction,
       isPublic,
+      ungroupedOrder,
       userId: user.id,
     });
     if (groups.length) {
       await tx.insert(recipe_group).values(groups);
     }
-    const ingredients = groups.flatMap((g) => g.ingredients);
     if (ingredients.length) {
       await tx.insert(recipe_ingredient).values(ingredients);
     }
@@ -161,7 +161,7 @@ export const createRecipe = async ({
 
   const meilRecipe: MeilRecipe = {
     id: recipeId,
-    ingredients: groups.flatMap((g) => g.ingredients).map(({ ingredient: { name } }) => name),
+    ingredients: ingredients.map(({ ingredient: { name } }) => name),
     isPublic,
     name,
     quantity,
@@ -178,10 +178,8 @@ export const createRecipe = async ({
       unit,
       instruction,
       isPublic,
-      groups: groups.map((g) => ({
-        name: g.name,
-        ingredients: g.ingredients.map((i) => i.ingredient.name),
-      })),
+      groups: groups.map((g) => g.name),
+      ingredients: ingredients.map((i) => i.ingredient.name),
       contained: contained.length,
     },
     userId: user.id,
@@ -190,7 +188,7 @@ export const createRecipe = async ({
 };
 
 export const updateRecipe = async ({
-  recipe: { instruction, isPublic, name, quantity, unit, id: recipeId },
+  recipe: { instruction, isPublic, name, quantity, unit, ungroupedOrder, id: recipeId },
   ingredients,
   contained,
   groups,
@@ -217,6 +215,7 @@ export const updateRecipe = async ({
       unit,
       isPublic,
       instruction,
+      ungroupedOrder,
     });
 
     await updateRecipeGroups(tx, { recipeId, groups });
@@ -251,9 +250,7 @@ export const updateRecipe = async ({
   await Promise.all([
     sideEffects.updateSearchDocument({
       id: recipeId,
-      ingredients: returnIngredients.flatMap((group) =>
-        group.ingredients.map((i) => i.ingredient.name),
-      ),
+      ingredients: returnIngredients.map((i) => i.ingredient.name),
       isPublic,
       name,
       quantity,
@@ -345,8 +342,12 @@ const connectRecipe = async (
   const recipeId = randomUUID();
   const { newRecipe, newIngredients, newGroups } = createCopy(recipeId, child);
   await db.insert(recipe).values({ ...newRecipe, userId });
-  await db.insert(recipe_group).values(newGroups);
-  await db.insert(recipe_ingredient).values(newIngredients);
+  if (newGroups.length > 0) {
+    await db.insert(recipe_group).values(newGroups);
+  }
+  if (newIngredients.length > 0) {
+    await db.insert(recipe_ingredient).values(newIngredients);
+  }
   await sideEffects.addSearchDocument({
     id: recipeId,
     ingredients: newIngredients.map((i) => i.ingredient.name),

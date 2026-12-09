@@ -60,28 +60,13 @@ export const getExpectedMenuItems = async (
   const recipes = await getRescaledRecipes(menuItem.recipeId, menuItem.quantity, [], user);
 
   return recipes.flatMap((recipe) =>
-    recipe.groups.flatMap((group) =>
-      group.ingredients.map(({ ingredientId, quantity, unit, id }) => ({
-        recipeIngredientId: id,
-        ingredientId,
-        quantity,
-        unit,
-      })),
-    ),
-  );
-};
-
-export const scaleGroups = <T extends { ingredients: { quantity: number }[] }>(
-  groups: T[],
-  scale: number,
-): T[] => {
-  return groups.map((group) => ({
-    ...group,
-    ingredients: group.ingredients.map((ingredient) => ({
-      ...ingredient,
-      quantity: ingredient.quantity * scale,
+    recipe.ingredients.map(({ ingredientId, quantity, unit, id }) => ({
+      recipeIngredientId: id,
+      ingredientId,
+      quantity,
+      unit,
     })),
-  }));
+  );
 };
 
 export const scaleIngredients = <T extends { quantity: number }>(
@@ -99,7 +84,7 @@ export const rescaleRecipe = (recipe: Recipe, scale: number): Recipe => {
     ...i,
     quantity: i.quantity * scale,
   }));
-  const groups = scaleGroups(recipe.groups, scale);
+  const ingredients = scaleIngredients(recipe.ingredients, scale);
   const quantity = recipe.quantity * scale;
-  return { ...recipe, groups, quantity, contained };
+  return { ...recipe, ingredients, quantity, contained };
 };

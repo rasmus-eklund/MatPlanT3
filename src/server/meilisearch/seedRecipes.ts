@@ -59,18 +59,14 @@ export const getRecipes = async (): Promise<MeilRecipe[]> => {
       unit: true,
     },
     with: {
-      groups: {
-        with: {
-          ingredients: {
-            columns: {},
-            with: { ingredient: { columns: { name: true } } },
-          },
-        },
+      ingredients: {
+        columns: {},
+        with: { ingredient: { columns: { name: true } } },
       },
     },
   });
-  return res.map(({ groups, ...rest }) => ({
-    ingredients: groups.flatMap((g) => g.ingredients.map((i) => i.ingredient.name)),
+  return res.map(({ ingredients, ...rest }) => ({
+    ingredients: ingredients.map((i) => i.ingredient.name),
     ...rest,
   }));
 };

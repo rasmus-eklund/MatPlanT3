@@ -4,7 +4,7 @@ import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import Icon from "~/components/common/Icon";
 import { unitsAbbr } from "~/lib/constants/units";
-import { cn, decimalToFraction } from "~/lib/utils";
+import { buildRecipeSections, cn, decimalToFraction } from "~/lib/utils";
 import type { Recipe } from "~/server/shared";
 
 type Props = {
@@ -13,12 +13,9 @@ type Props = {
   actions?: ReactNode;
   className?: string;
 };
-const RecipeView = ({
-  children,
-  actions,
-  recipe: { id, quantity, unit, name, groups, instruction },
-  className,
-}: Props) => {
+const RecipeView = ({ children, actions, recipe, className }: Props) => {
+  const { id, quantity, unit, name, instruction } = recipe;
+  const sections = buildRecipeSections(recipe);
   return (
     <section className={cn("flex flex-col gap-4 bg-c3 p-2", className)}>
       <div className="sticky top-0 z-10 flex items-center rounded-md border border-c3 bg-c2 p-2">
@@ -34,11 +31,11 @@ const RecipeView = ({
         </p>
       </div>
       <ul className="flex flex-col gap-6">
-        {groups.map((group) => (
-          <li key={group.id} className="flex flex-col gap-2">
-            <h3 className="first-letter:capitalize">{group.name}</h3>
+        {sections.map((section) => (
+          <li key={section.id} className="flex flex-col gap-2">
+            <h3 className="first-letter:capitalize">{section.name}</h3>
             <ul className="flex flex-col gap-1 rounded-md bg-c4 p-1">
-              {group.ingredients.map((ing) => (
+              {section.ingredients.map((ing) => (
                 <Ingredient key={ing.id} {...ing} />
               ))}
             </ul>
@@ -58,11 +55,7 @@ const RecipeView = ({
   );
 };
 
-const Ingredient = ({
-  ingredient,
-  quantity,
-  unit,
-}: Recipe["groups"][number]["ingredients"][number]) => {
+const Ingredient = ({ ingredient, quantity, unit }: Recipe["ingredients"][number]) => {
   const [checked, setChecked] = useState(false);
   return (
     <li

@@ -17,7 +17,9 @@ const page = () => {
     unit: "port",
     createdAt: new Date(),
     updatedAt: new Date(),
-    groups: [{ id: randomUUID(), name: "recept", order: 0, recipeId, ingredients: [] }],
+    ungroupedOrder: 0,
+    groups: [],
+    ingredients: [],
   };
   return (
     <RecipeForm

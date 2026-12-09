@@ -25,6 +25,7 @@ export const updateRecipeBasicInfo = async (
     unit,
     isPublic,
     instruction,
+    ungroupedOrder,
   }: {
     recipeId: string;
     userId: string;
@@ -33,11 +34,12 @@ export const updateRecipeBasicInfo = async (
     unit: Unit;
     isPublic: boolean;
     instruction: string;
+    ungroupedOrder: number;
   },
 ) => {
   await tx
     .update(recipe)
-    .set({ name, quantity, unit, isPublic, instruction })
+    .set({ name, quantity, unit, isPublic, instruction, ungroupedOrder })
     .where(and(eq(recipe.id, recipeId), eq(recipe.userId, userId)));
 };
 
@@ -65,9 +67,18 @@ export const updateRecipeGroups = async (
   }
 
   if (groups.removed.length > 0) {
-    for (const id of groups.removed) {
-      await tx.delete(recipe_group).where(eq(recipe_group.id, id));
-    }
+    await tx
+      .update(recipe_ingredient)
+      .set({ groupId: null })
+      .where(
+        and(
+          eq(recipe_ingredient.recipeId, recipeId),
+          inArray(recipe_ingredient.groupId, groups.removed),
+        ),
+      );
+    await tx
+      .delete(recipe_group)
+      .where(and(eq(recipe_group.recipeId, recipeId), inArray(recipe_group.id, groups.removed)));
   }
 };
 
@@ -88,25 +99,15 @@ export const updateRecipeIngredients = async (
     originalQuantity: number | undefined;
   },
 ) => {
-  const currentRecipeGroups = await tx.query.recipe_group.findMany({
-    where: eq(recipe_group.recipeId, recipeId),
-    columns: { id: true },
+  const currentRecipeIngredients = await tx.query.recipe_ingredient.findMany({
+    where: eq(recipe_ingredient.recipeId, recipeId),
+    columns: {
+      id: true,
+      quantity: true,
+      unit: true,
+      ingredientId: true,
+    },
   });
-
-  const currentRecipeIngredients = currentRecipeGroups.length
-    ? await tx.query.recipe_ingredient.findMany({
-        where: inArray(
-          recipe_ingredient.groupId,
-          currentRecipeGroups.map((group) => group.id),
-        ),
-        columns: {
-          id: true,
-          quantity: true,
-          unit: true,
-          ingredientId: true,
-        },
-      })
-    : [];
 
   const currentRecipeIngredientById = new Map(
     currentRecipeIngredients.map((ingredientRow) => [ingredientRow.id, ingredientRow]),
@@ -193,7 +194,7 @@ export const updateRecipeIngredients = async (
   if (ingredients.added.length > 0) {
     const newIds = await tx
       .insert(recipe_ingredient)
-      .values(ingredients.added)
+      .values(ingredients.added.map((ingredient) => ({ ...ingredient, recipeId })))
       .returning({ id: recipe_ingredient.id });
 
     if (directSyncMenus.length > 0) {
@@ -245,11 +246,8 @@ export const updateContainedRecipes = async (
  * Fetches the updated list of ingredients grouped by their recipe groups.
  */
 export const fetchUpdatedIngredients = async (tx: Transaction, recipeId: string) => {
-  return tx.query.recipe_group.findMany({
-    columns: {},
-    where: (r, { eq }) => eq(r.recipeId, recipeId),
-    with: {
-      ingredients: { with: { ingredient: { columns: { name: true } } } },
-    },
+  return tx.query.recipe_ingredient.findMany({
+    where: (i, { eq }) => eq(i.recipeId, recipeId),
+    with: { ingredient: { columns: { name: true } } },
   });
 };

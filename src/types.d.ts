@@ -47,7 +47,9 @@ export type RecipeFormSubmit = {
   unit: Unit;
   instruction: string;
   isPublic: boolean;
+  ungroupedOrder: number;
   groups: Recipe["groups"];
+  ingredients: Recipe["ingredients"];
   contained: { id: string; recipeId: string; quantity: number }[];
 };
 
@@ -59,6 +61,7 @@ export type UpdateRecipe = {
     unit: Unit;
     isPublic: boolean;
     instruction: string;
+    ungroupedOrder: number;
   };
   ingredients: {
     edited: {
@@ -66,7 +69,7 @@ export type UpdateRecipe = {
       quantity: number;
       unit: Unit;
       order: number;
-      groupId: string;
+      groupId: string | null;
       ingredientId: string;
     }[];
     removed: string[];
@@ -75,7 +78,7 @@ export type UpdateRecipe = {
       quantity: number;
       unit: Unit;
       order: number;
-      groupId: string;
+      groupId: string | null;
       ingredientId: string;
     }[];
   };
@@ -96,11 +99,11 @@ export type ExternalRecipe = {
   quantity: number;
   unit: Unit;
   name: string;
-  groupId: string;
+  groupId: string | null;
   ingredients: {
     id: string;
     input: string;
-    match: Recipe["groups"][number]["ingredients"][number];
+    match: Recipe["ingredients"][number];
   }[];
   instruction: string;
 };
