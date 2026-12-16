@@ -65,7 +65,15 @@ export const addToMenu = async (props: { id: string; quantity?: number }) => {
   sideEffects.revalidatePath("/menu");
 };
 
-export const removeMenuItem = async ({ id, name }: { id: string; name: string }) => {
+export const removeMenuItem = async ({
+  id,
+  name,
+  navigateToMenu,
+}: {
+  id: string;
+  name: string;
+  navigateToMenu?: boolean;
+}) => {
   const user = await sideEffects.authorize();
   await db.delete(menu).where(and(eq(menu.id, id), eq(menu.userId, user.id)));
   await sideEffects.addLog({
@@ -74,7 +82,11 @@ export const removeMenuItem = async ({ id, name }: { id: string; name: string })
     data: { name },
     userId: user.id,
   });
-  sideEffects.revalidatePath("/menu");
+  if (navigateToMenu) {
+    sideEffects.redirect("/menu");
+  } else {
+    sideEffects.revalidatePath("/menu");
+  }
 };
 
 type UpdateMenuDateProps = {

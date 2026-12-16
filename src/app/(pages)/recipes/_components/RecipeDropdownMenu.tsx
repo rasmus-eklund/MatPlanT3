@@ -23,7 +23,11 @@ import { Spinner } from "~/components/ui/spinner";
 import { addToMenu } from "~/server/api/menu";
 import { removeRecipe } from "~/server/api/recipes";
 import type { Recipe } from "~/server/shared";
-import { copyIngredientsFromRecipe, copyLinkToRecipe } from "~/lib/utils";
+import {
+  CopyIngredientsMenuItem,
+  CopyLinkToRecipe,
+} from "~/app/(pages)/recipes/_components/MenuActionRenderers";
+import { toast } from "sonner";
 
 type Props = {
   recipe: Recipe;
@@ -37,11 +41,15 @@ const RecipeDropdownMenu = ({ recipe, deleteDescription, hideEdit = false }: Pro
 
   const runAction = async (
     actionName: NonNullable<typeof pendingAction>,
+    message: string,
     action: () => Promise<void>,
   ) => {
     setPendingAction(actionName);
     try {
       await action();
+      toast.success(message);
+    } catch {
+      toast.error("Något gick fel");
     } finally {
       setPendingAction(null);
     }
@@ -60,7 +68,11 @@ const RecipeDropdownMenu = ({ recipe, deleteDescription, hideEdit = false }: Pro
         <DropdownMenuContent align="end">
           <DropdownMenuItem
             disabled={pendingAction === "add"}
-            onClick={() => runAction("add", () => addToMenu({ id: recipe.id }))}
+            onClick={() =>
+              runAction("add", `Lade ${recipe.name} till menyn.`, () =>
+                addToMenu({ id: recipe.id }),
+              )
+            }
             render={
               <span className="flex gap-2">
                 {pendingAction === "add" ? <Spinner /> : <Icon icon="MenuSquare" />}
@@ -80,17 +92,7 @@ const RecipeDropdownMenu = ({ recipe, deleteDescription, hideEdit = false }: Pro
             />
           )}
 
-          {recipe.isPublic && (
-            <DropdownMenuItem
-              onClick={() => copyLinkToRecipe(recipe.id)}
-              render={
-                <span>
-                  <Icon icon="HandHelping" />
-                  <p>Kopiera länk</p>
-                </span>
-              }
-            />
-          )}
+          {recipe.isPublic && <CopyLinkToRecipe recipe={recipe} />}
 
           <DropdownMenuItem
             disabled={pendingAction === "delete"}
@@ -102,15 +104,7 @@ const RecipeDropdownMenu = ({ recipe, deleteDescription, hideEdit = false }: Pro
               </span>
             }
           />
-          <DropdownMenuItem
-            onClick={() => copyIngredientsFromRecipe(recipe)}
-            render={
-              <span className="flex gap-2">
-                <Icon icon="Copy" />
-                <span>Kopiera ingredienser</span>
-              </span>
-            }
-          />
+          <CopyIngredientsMenuItem recipe={recipe} />
         </DropdownMenuContent>
       </DropdownMenu>
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
@@ -133,7 +127,11 @@ const RecipeDropdownMenu = ({ recipe, deleteDescription, hideEdit = false }: Pro
               type="button"
               variant="destructive"
               disabled={pendingAction === "delete"}
-              onClick={() => runAction("delete", () => removeRecipe({ id: recipe.id }))}
+              onClick={() =>
+                runAction("delete", `Kunde inte ta bort ${recipe.name}`, () =>
+                  removeRecipe({ id: recipe.id }),
+                )
+              }
             >
               {pendingAction === "delete" && <Spinner className="mr-2" />}
               Ta bort

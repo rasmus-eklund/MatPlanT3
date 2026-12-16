@@ -1,14 +1,10 @@
 "use client";
 import Link from "next/link";
 import DatePicker from "~/components/common/DatePicker";
-import { updateMenuDate, removeMenuItem } from "~/server/api/menu";
+import { updateMenuDate } from "~/server/api/menu";
 import { type MenuItem } from "~/server/shared";
 import EditQuantity from "./EditQuantity";
-import { Button } from "~/components/ui/button";
-import Icon from "~/components/common/Icon";
-import { useState } from "react";
-import { toast } from "sonner";
-import { Spinner } from "~/components/ui/spinner";
+import RemoveFromMenuButton from "../RemoveFromMenuButton";
 
 type Props = {
   item: MenuItem;
@@ -17,19 +13,6 @@ type Props = {
 const MenuItemComponent = ({ item }: Props) => {
   const { id, recipe, day } = item;
   const { name } = recipe;
-
-  const [deleting, setDeleting] = useState(false);
-
-  const handleRemoveMenuItem = async () => {
-    setDeleting(true);
-    try {
-      await removeMenuItem({ id, name });
-    } catch {
-      toast.error("Något gick fel...");
-    } finally {
-      setDeleting(false);
-    }
-  };
 
   const handleUpdateMenuDate = async (day: string | null) => updateMenuDate({ id, day, name });
 
@@ -43,9 +26,7 @@ const MenuItemComponent = ({ item }: Props) => {
           <DatePicker date={day ? new Date(day) : undefined} setDate={handleUpdateMenuDate} />
           <EditQuantity item={item} />
         </div>
-        <Button onClick={handleRemoveMenuItem} size="sm" variant="ghost">
-          {deleting ? <Spinner /> : <Icon icon="Trash" />}
-        </Button>
+        <RemoveFromMenuButton id={id} name={name} />
       </div>
     </li>
   );

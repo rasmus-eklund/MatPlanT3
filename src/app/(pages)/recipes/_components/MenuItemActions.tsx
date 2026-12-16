@@ -4,8 +4,8 @@ import { toast } from "sonner";
 import Icon from "~/components/common/Icon";
 import { Button } from "~/components/ui/button";
 import { Spinner } from "~/components/ui/spinner";
-import { copyLinkToRecipe } from "~/lib/utils";
 import { addToMenu } from "~/server/api/menu";
+import { copyLinkToRecipe } from "./MenuActionRenderers";
 
 type Props = { id: string; name: string; shared: boolean; isPublic: boolean };
 
