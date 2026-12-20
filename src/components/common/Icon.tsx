@@ -32,6 +32,7 @@ import {
   Square,
   Menu,
   Copy,
+  Calendar,
 } from "lucide-react";
 import type { ComponentProps, ComponentType } from "react";
 import { cn } from "~/lib/utils";
@@ -70,6 +71,7 @@ const iconMap = {
   Square,
   Menu,
   Copy,
+  Calendar,
 } as const;
 
 type IconComponent = ComponentType<{
