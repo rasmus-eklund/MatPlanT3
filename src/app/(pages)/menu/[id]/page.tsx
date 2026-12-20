@@ -3,7 +3,7 @@ import RecipeView from "~/components/common/RecipeView";
 import { WithAuth } from "~/components/common/withAuth";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { getMenuItemById } from "~/server/api/menu";
-import MenuDetailActions from "../_components/MenuDetailActions";
+import MenuDetailActions from "./MenuDetailActions";
 
 type Props = { params: Promise<{ id: string }> };
 

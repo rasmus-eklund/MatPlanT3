@@ -26,7 +26,7 @@ import BackButton from "~/components/common/BackButton";
 import Icon from "~/components/common/Icon";
 import SortableIngredients from "./SortableIngredients";
 import { Spinner } from "~/components/ui/spinner";
-import RecipeDropdownMenu from "./RecipeDropdownMenu";
+import RecipeDropdownMenu from "./RecipeActions";
 import { buildRecipeSections, UNGROUPED_GROUP_ID } from "~/lib/utils";
 
 type Props = {

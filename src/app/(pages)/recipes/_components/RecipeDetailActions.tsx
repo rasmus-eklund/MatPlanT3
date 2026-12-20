@@ -7,7 +7,7 @@ import { Button } from "~/components/ui/button";
 import { Spinner } from "~/components/ui/spinner";
 import { copyRecipe } from "~/server/api/recipes";
 import type { Recipe } from "~/server/shared";
-import RecipeDropdownMenu from "./RecipeDropdownMenu";
+import RecipeDropdownMenu from "./RecipeActions";
 
 type Props = {
   recipe: Recipe;
@@ -15,30 +15,20 @@ type Props = {
 };
 
 const RecipeDetailActions = ({ recipe, deleteDescription }: Props) => {
-  const [pendingAction, setPendingAction] = useState<"copy" | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  const runAction = async (
-    actionName: NonNullable<typeof pendingAction>,
-    action: () => Promise<void>,
-  ) => {
-    setPendingAction(actionName);
-    try {
-      await action();
-    } finally {
-      setPendingAction(null);
-    }
+  const handleCopy = async () => {
+    setLoading(true);
+    await copyRecipe({ id: recipe.id });
+    setLoading(false);
   };
 
   if (!recipe.yours) {
     return (
       <>
         <BackButton />
-        <Button
-          type="button"
-          disabled={pendingAction === "copy"}
-          onClick={() => runAction("copy", () => copyRecipe({ id: recipe.id }))}
-        >
-          {pendingAction === "copy" && <Spinner className="mr-2" />}
+        <Button type="button" disabled={loading} onClick={handleCopy}>
+          {loading && <Spinner className="mr-2" />}
           Kopiera recept
         </Button>
       </>

@@ -5,11 +5,11 @@ import Icon from "~/components/common/Icon";
 import { Button } from "~/components/ui/button";
 import { Spinner } from "~/components/ui/spinner";
 import { addToMenu } from "~/server/api/menu";
-import { copyLinkToRecipe } from "./MenuActionRenderers";
+import { copyLinkToRecipe } from "../../../../components/common/DropdownActions";
 
 type Props = { id: string; name: string; shared: boolean; isPublic: boolean };
 
-const MenuItemActions = ({ id, name, shared, isPublic }: Props) => {
+const FoundRecipeActions = ({ id, name, shared, isPublic }: Props) => {
   const [loading, setLoading] = useState(false);
   const onAddToMenu = async () => {
     setLoading(true);
@@ -39,4 +39,4 @@ const MenuItemActions = ({ id, name, shared, isPublic }: Props) => {
   );
 };
 
-export default MenuItemActions;
+export default FoundRecipeActions;
