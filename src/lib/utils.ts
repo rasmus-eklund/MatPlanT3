@@ -143,9 +143,6 @@ export const decimalToFraction = (decimal: number): string => {
   return decimal.toFixed(2);
 };
 
-export const copyLinkToRecipe = (id: string) =>
-  navigator.clipboard.writeText(`${window.location.origin}/recipes/${id}`);
-
 export const UNGROUPED_GROUP_ID = "__ungrouped__";
 export const UNGROUPED_GROUP_NAME = "Övrigt";
 
@@ -182,8 +179,3 @@ export const buildRecipeSections = (
 
   return sections.sort((a, b) => a.order - b.order);
 };
-
-export const copyIngredientsFromRecipe = (recipe: Recipe) =>
-  navigator.clipboard.writeText(
-    recipe.ingredients.map((i) => `${i.quantity} ${i.unit} ${i.ingredient.name}`).join("\n"),
-  );

@@ -14,6 +14,7 @@ import {
 import { Button } from "~/components/ui/button";
 import { useState } from "react";
 import { toast } from "sonner";
+import { isRedirectError } from "next/dist/client/components/redirect-error";
 
 type Props = {
   info: {
@@ -31,8 +32,11 @@ const RemoveItemDialog = ({ icon, info, action, className }: Props) => {
     setDeleting(true);
     try {
       await action();
-    } catch (e) {
-      console.error(e);
+    } catch (error) {
+      if (isRedirectError(error)) {
+        throw error;
+      }
+      console.error(error);
       toast.error("Något gick fel...");
     } finally {
       setDeleting(false);

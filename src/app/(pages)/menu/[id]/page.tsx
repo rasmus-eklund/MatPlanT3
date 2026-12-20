@@ -3,7 +3,7 @@ import RecipeView from "~/components/common/RecipeView";
 import { WithAuth } from "~/components/common/withAuth";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { getMenuItemById } from "~/server/api/menu";
-import MenuDetailActions from "../_components/MenuDetailActions";
+import MenuDetailActions from "./MenuDetailActions";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -22,7 +22,7 @@ const Page = async (props: Props) => {
     }));
 
   return (
-    <RecipeView recipe={first} actions={<MenuDetailActions recipe={first} />}>
+    <RecipeView recipe={first} actions={<MenuDetailActions menuId={id} recipe={first} />}>
       {containedRecipeTabs.length > 0 && (
         <div className="flex flex-col gap-5 pt-4">
           <h2 className="text-lg text-c5">Kopplade recept</h2>

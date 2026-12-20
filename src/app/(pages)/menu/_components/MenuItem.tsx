@@ -1,52 +1,29 @@
 "use client";
+
 import Link from "next/link";
-import DatePicker from "~/components/common/DatePicker";
-import { updateMenuDate, removeMenuItem } from "~/server/api/menu";
 import { type MenuItem } from "~/server/shared";
-import EditQuantity from "./EditQuantity";
-import { Button } from "~/components/ui/button";
-import Icon from "~/components/common/Icon";
-import { useState } from "react";
-import { toast } from "sonner";
-import { Spinner } from "~/components/ui/spinner";
+import MenuItemActions from "./MenuItemActions";
+import { unitsAbbr } from "~/lib/constants/units";
 
 type Props = {
   item: MenuItem;
 };
 
 const MenuItemComponent = ({ item }: Props) => {
-  const { id, recipe, day } = item;
-  const { name } = recipe;
-
-  const [deleting, setDeleting] = useState(false);
-
-  const handleRemoveMenuItem = async () => {
-    setDeleting(true);
-    try {
-      await removeMenuItem({ id, name });
-    } catch {
-      toast.error("Något gick fel...");
-    } finally {
-      setDeleting(false);
-    }
-  };
-
-  const handleUpdateMenuDate = async (day: string | null) => updateMenuDate({ id, day, name });
+  const { id, recipe, day, quantity } = item;
+  const { name, unit } = recipe;
 
   return (
-    <li className="flex flex-col gap-1 rounded-md bg-c2 px-2 font-bold text-c5">
-      <Link className="truncate pt-1 text-sm" href={`/menu/${id}`}>
-        {name}
-      </Link>
-      <div className="flex w-full items-center justify-between gap-1 py-1 select-none">
-        <div className="flex items-center gap-4">
-          <DatePicker date={day ? new Date(day) : undefined} setDate={handleUpdateMenuDate} />
-          <EditQuantity item={item} />
-        </div>
-        <Button onClick={handleRemoveMenuItem} size="sm" variant="ghost">
-          {deleting ? <Spinner /> : <Icon icon="Trash" />}
-        </Button>
+    <li className="flex justify-between rounded-md bg-c2 p-2 text-c5">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Link className="truncate pt-1 text-sm font-bold" href={`/menu/${id}`}>
+          {name}
+        </Link>
+        <p className="text-xs italic">
+          {quantity} {unitsAbbr[unit]} {day ?? day}
+        </p>
       </div>
+      <MenuItemActions item={item} />
     </li>
   );
 };

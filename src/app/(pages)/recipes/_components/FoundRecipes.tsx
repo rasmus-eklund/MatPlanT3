@@ -2,7 +2,7 @@ import Link from "next/link";
 import PaginationNav from "./PaginationNav";
 import { searchRecipes } from "~/server/api/recipes";
 import type { SearchRecipeParams, MeilRecipe } from "~/types";
-import MenuItemActions from "./MenuItemActions";
+import FoundRecipeActions from "./FoundRecipeActions";
 
 type Props = {
   params: SearchRecipeParams;
@@ -40,7 +40,7 @@ const FoundRecipe = ({ id, name, isPublic, shared }: MeilRecipe & SearchRecipePa
         {name}
       </Link>
     </div>
-    <MenuItemActions id={id} name={name} shared={shared} isPublic={isPublic} />
+    <FoundRecipeActions id={id} name={name} shared={shared} isPublic={isPublic} />
   </li>
 );
 

@@ -57,12 +57,11 @@ const getSearchRecipeReturnTo = (searchParams: Awaited<Props["searchParams"]>): 
 const page = async (props: Props) => {
   const searchParams = await props.searchParams;
   const params = parseSearchRecipeParams(searchParams);
-  const searchRecipeKey = `search-${params.search}-${params.shared}-${params.page}-${params.limit}`;
   const foundRecipesKey = `results-${params.search}-${params.shared}-${params.page}-${params.limit}`;
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-2 pt-2">
-      <SearchRecipeForm key={searchRecipeKey} params={params} />
+      <SearchRecipeForm params={params} />
       <Suspense key={foundRecipesKey} fallback={<FoundRecipesLoading params={params} />}>
         <FoundRecipes params={params} />
       </Suspense>

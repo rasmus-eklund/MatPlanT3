@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useDebounceValue } from "usehooks-ts";
+import { useDebounceCallback } from "usehooks-ts";
 import Icon from "~/components/common/Icon";
 import { Button } from "~/components/ui/button";
 import {
@@ -21,22 +21,15 @@ type Props = {
 
 const SearchRecipeForm = ({ params: incomingParams }: Props) => {
   const router = useRouter();
-  const [params, setParams] = useState<SearchRecipeParams>(incomingParams);
-  const [debouncedSearch] = useDebounceValue(params.search, 1000);
+  const [search, setSearch] = useState(incomingParams.search);
+
+  const debouncedReplace = useDebounceCallback((value: string) => {
+    router.replace(formatUrl({ ...incomingParams, page: 1, search: value }));
+  }, 1000);
 
   useEffect(() => {
-    if (debouncedSearch === incomingParams.search) {
-      return;
-    }
-
-    router.push(
-      formatUrl({
-        ...params,
-        page: 1,
-        search: debouncedSearch,
-      }),
-    );
-  }, [debouncedSearch, incomingParams.search, params, router]);
+    setSearch(incomingParams.search);
+  }, [incomingParams.search]);
 
   return (
     <div className="flex flex-col gap-2 px-1">
@@ -47,13 +40,20 @@ const SearchRecipeForm = ({ params: incomingParams }: Props) => {
             id="search-form-search"
             name="search-form-search"
             type="text"
-            value={params.search}
-            onChange={({ target: { value } }) => setParams({ ...params, search: value })}
+            value={search}
+            onChange={({ target: { value } }) => {
+              setSearch(value);
+              debouncedReplace(value);
+            }}
             placeholder="Sök"
           />
-          {params.search && (
+          {search && (
             <Button
-              onClick={() => setParams({ ...params, search: "" })}
+              onClick={() => {
+                setSearch("");
+                debouncedReplace.cancel();
+                router.push(formatUrl({ ...incomingParams, page: 1, search: "" }));
+              }}
               variant="ghost"
               size="sm"
               className="absolute right-0 size-9 px-2 text-c3"
@@ -70,24 +70,22 @@ const SearchRecipeForm = ({ params: incomingParams }: Props) => {
       <div className="flex gap-2">
         <Button
           className="flex-1"
-          variant={params.shared ? "secondary" : "default"}
+          variant={incomingParams.shared ? "secondary" : "default"}
           size="lg"
           onClick={() => {
-            const nextParams = { ...params, page: 1, shared: false };
-            setParams(nextParams);
-            router.push(formatUrl(nextParams));
+            debouncedReplace.cancel();
+            router.push(formatUrl({ ...incomingParams, page: 1, search, shared: false }));
           }}
         >
           Dina recept
         </Button>
         <Button
           className="flex-1"
-          variant={params.shared ? "default" : "secondary"}
+          variant={incomingParams.shared ? "default" : "secondary"}
           size="lg"
           onClick={() => {
-            const nextParams = { ...params, page: 1, shared: true };
-            setParams(nextParams);
-            router.push(formatUrl(nextParams));
+            debouncedReplace.cancel();
+            router.push(formatUrl({ ...incomingParams, page: 1, search, shared: true }));
           }}
         >
           Delade recept

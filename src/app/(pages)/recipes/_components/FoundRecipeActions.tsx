@@ -4,19 +4,23 @@ import { toast } from "sonner";
 import Icon from "~/components/common/Icon";
 import { Button } from "~/components/ui/button";
 import { Spinner } from "~/components/ui/spinner";
-import { copyLinkToRecipe } from "~/lib/utils";
 import { addToMenu } from "~/server/api/menu";
+import { copyLinkToRecipe } from "../../../../components/common/DropdownActions";
+import { isRedirectError } from "next/dist/client/components/redirect-error";
 
 type Props = { id: string; name: string; shared: boolean; isPublic: boolean };
 
-const MenuItemActions = ({ id, name, shared, isPublic }: Props) => {
+const FoundRecipeActions = ({ id, name, shared, isPublic }: Props) => {
   const [loading, setLoading] = useState(false);
   const onAddToMenu = async () => {
     setLoading(true);
     try {
       await addToMenu({ id });
       toast.success(`Lade ${name} till menyn.`);
-    } catch {
+    } catch (error) {
+      if (isRedirectError(error)) {
+        throw error;
+      }
       toast.error("Något gick fel...");
     } finally {
       setLoading(false);
@@ -39,4 +43,4 @@ const MenuItemActions = ({ id, name, shared, isPublic }: Props) => {
   );
 };
 
-export default MenuItemActions;
+export default FoundRecipeActions;

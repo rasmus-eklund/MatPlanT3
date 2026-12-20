@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
+import { type Dispatch, type SetStateAction } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "~/components/ui/button";
@@ -13,7 +13,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "~/components/ui/dialog";
 import {
   Form,
@@ -24,23 +23,25 @@ import {
   FormMessage,
 } from "~/components/ui/form";
 import { Input } from "~/components/ui/input";
-import Icon from "~/components/common/Icon";
 import { updateMenuQuantity } from "~/server/api/menu";
-import { unitsAbbr } from "~/lib/constants/units";
-import type { MenuItem } from "~/server/shared";
+
+import { Spinner } from "~/components/ui/spinner";
 
 const formSchema = z.object({
   quantity: z.coerce.number<number>().positive(),
 });
-type Props = { item: MenuItem };
 
-const EditQuantity = ({ item }: Props) => {
-  const {
-    id,
-    recipe: { unit },
-    quantity,
-  } = item;
-  const [open, setOpen] = useState(false);
+const EditQuantityDialog = ({
+  id,
+  quantity,
+  open,
+  onOpenChange,
+}: {
+  id: string;
+  quantity: number;
+  open: boolean;
+  onOpenChange: Dispatch<SetStateAction<boolean>>;
+}) => {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: { quantity },
@@ -48,20 +49,10 @@ const EditQuantity = ({ item }: Props) => {
 
   const onSubmit = async ({ quantity }: z.infer<typeof formSchema>) => {
     await updateMenuQuantity({ id, quantity });
-    setOpen(false);
+    onOpenChange(false);
   };
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        render={
-          <Button variant="ghost" size="sm" className="flex items-center gap-2">
-            <span className="text-xs">
-              {quantity} {unitsAbbr[unit]}
-            </span>
-            <Icon icon="Pencil" />
-          </Button>
-        }
-      />
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Ändra kvantitet</DialogTitle>
@@ -97,6 +88,7 @@ const EditQuantity = ({ item }: Props) => {
             }
           />
           <Button form="updateMenuQuantity" type="submit" disabled={form.formState.isSubmitting}>
+            {form.formState.isSubmitting && <Spinner className="mr-2" />}
             Spara
           </Button>
         </DialogFooter>
@@ -105,4 +97,4 @@ const EditQuantity = ({ item }: Props) => {
   );
 };
 
-export default EditQuantity;
+export default EditQuantityDialog;
