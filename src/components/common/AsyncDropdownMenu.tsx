@@ -1,5 +1,6 @@
 "use client";
 
+import { isRedirectError } from "next/dist/client/components/redirect-error";
 import {
   type ComponentProps,
   createContext,
@@ -54,7 +55,12 @@ export const AsyncDropdownMenu = ({ children }: AsyncDropdownMenuProps) => {
 
     void action()
       .then(() => successMessage && toast.success(successMessage))
-      .catch(() => toast.error(errorMessage ?? "Något gick fel"))
+      .catch((error) => {
+        if (isRedirectError(error)) {
+          throw error;
+        }
+        toast.error(errorMessage ?? "Något gick fel");
+      })
       .finally(() => {
         isRunning.current = false;
         setIsPending(false);

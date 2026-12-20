@@ -30,7 +30,6 @@ const DeleteUser = ({ id, name }: Props) => {
       if (isRedirectError(error)) {
         throw error;
       }
-
       toast.error("Något gick fel...");
     } finally {
       setDeleting(false);

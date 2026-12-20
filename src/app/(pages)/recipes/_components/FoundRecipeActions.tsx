@@ -6,6 +6,7 @@ import { Button } from "~/components/ui/button";
 import { Spinner } from "~/components/ui/spinner";
 import { addToMenu } from "~/server/api/menu";
 import { copyLinkToRecipe } from "../../../../components/common/DropdownActions";
+import { isRedirectError } from "next/dist/client/components/redirect-error";
 
 type Props = { id: string; name: string; shared: boolean; isPublic: boolean };
 
@@ -16,7 +17,10 @@ const FoundRecipeActions = ({ id, name, shared, isPublic }: Props) => {
     try {
       await addToMenu({ id });
       toast.success(`Lade ${name} till menyn.`);
-    } catch {
+    } catch (error) {
+      if (isRedirectError(error)) {
+        throw error;
+      }
       toast.error("Något gick fel...");
     } finally {
       setLoading(false);
