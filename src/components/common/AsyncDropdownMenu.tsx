@@ -83,7 +83,9 @@ export const AsyncDropdownMenu = ({ children }: AsyncDropdownMenuProps) => {
             </Button>
           }
         />
-        <DropdownMenuContent align="end">{children}</DropdownMenuContent>
+        <DropdownMenuContent align="end" className="w-max space-y-2 md:space-y-0">
+          {children}
+        </DropdownMenuContent>
       </DropdownMenu>
     </AsyncDropdownMenuContext.Provider>
   );
