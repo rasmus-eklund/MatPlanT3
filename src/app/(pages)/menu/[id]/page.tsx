@@ -22,7 +22,10 @@ const Page = async (props: Props) => {
     }));
 
   return (
-    <RecipeView recipe={first} actions={<MenuDetailActions menuId={id} recipe={first} />}>
+    <RecipeView
+      recipe={first}
+      actions={<MenuDetailActions menuId={id} recipe={first} parentRecipe />}
+    >
       {containedRecipeTabs.length > 0 && (
         <div className="flex flex-col gap-5 pt-4">
           <h2 className="text-lg text-c5">Kopplade recept</h2>
@@ -39,7 +42,7 @@ const Page = async (props: Props) => {
                 <RecipeView
                   recipe={recipe}
                   className="p-0"
-                  actions={<MenuDetailActions recipe={recipe} back={false} />}
+                  actions={<MenuDetailActions recipe={recipe} menuId={id} />}
                 />
               </TabsContent>
             ))}
