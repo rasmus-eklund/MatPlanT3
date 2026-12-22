@@ -14,17 +14,17 @@ import { useState } from "react";
 import EditQuantityDialog from "../_components/EditQuantityDialog";
 
 type Props = {
-  menuId?: string;
+  menuId: string;
   recipe: Recipe;
-  back?: boolean;
+  parentRecipe?: boolean;
 };
 
-const MenuDetailActions = ({ menuId, recipe, back = true }: Props) => {
+const MenuDetailActions = ({ menuId, recipe, parentRecipe }: Props) => {
   const [editQuantityOpen, setEditQuantityOpen] = useState(false);
 
   return (
     <>
-      {back && (
+      {parentRecipe && (
         <BackButton variant="ghost" size="icon" aria-label="Tillbaka">
           <Icon icon="ArrowLeft" />
         </BackButton>
@@ -38,20 +38,24 @@ const MenuDetailActions = ({ menuId, recipe, back = true }: Props) => {
             </Link>
           }
         />
-        {menuId && <AsyncRemoveFromMenu id={menuId} name={recipe.name} navigateToMenu />}
-        <DropdownMenuItem
-          onClick={() => setEditQuantityOpen(true)}
-          render={
-            <span>
-              <Icon icon="Pencil" />
-              <span>Ändra kvantitet</span>
-            </span>
-          }
-        />
+        {parentRecipe && (
+          <>
+            <AsyncRemoveFromMenu id={menuId} name={recipe.name} navigateToMenu />
+            <DropdownMenuItem
+              onClick={() => setEditQuantityOpen(true)}
+              render={
+                <span>
+                  <Icon icon="Pencil" />
+                  <span>Ändra kvantitet</span>
+                </span>
+              }
+            />
+          </>
+        )}
         {recipe.isPublic && <AsyncCopyLinkToRecipeMenuItem recipe={recipe} />}
         <AsyncCopyIngredientsMenuItem recipe={recipe} />
       </AsyncDropdownMenu>
-      {menuId && (
+      {parentRecipe && (
         <EditQuantityDialog
           id={menuId}
           quantity={recipe.quantity}
